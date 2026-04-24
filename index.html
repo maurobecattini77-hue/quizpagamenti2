@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Strumenti di Pagamento - Arte Bianca</title>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Montserrat -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Montserrat', sans-serif; 
+            background-color: #fcfcfc; 
+            color: #2e2e2e;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #d2b4de; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #34495e; }
+
+        /* Animation Utilities */
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .bounce-in { animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards; }
+        @keyframes bounceIn { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        .scale-hover:hover { transform: scale(1.02); }
+    </style>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ab: {
+                            blue: '#34495e',
+                            red: '#c0392b',
+                            lightblue: '#aed6f1',
+                            green: '#7fb088',
+                            yellow: '#f7dd73',
+                            brown: '#756f63',
+                            dark: '#2e2e2e',
+                            lavender: '#d2b4de',
+                            white: '#ffffff'
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                        'hover': '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025)'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen flex flex-col bg-[#fcfcfc]">
+
+    <div id="root" class="flex-grow flex flex-col relative"></div>
+
+    <script type="text/babel">
+        
+        // --- DATA LAYER ---
+        
+        const QUESTIONS_DB = [
+            // DOMANDE A SCELTA SINGOLA (1 pt)
+            {
+                id: 'q1', type: 'single', points: 1,
+                question: "Qual è la finalità principale per cui lo Stato ha imposto un limite massimo per i pagamenti in denaro contante tra soggetti diversi?",
+                options: [
+                    "Garantire la tracciabilità delle transazioni per contrastare l'evasione fiscale e il riciclaggio di denaro.",
+                    "Frenare i prelievi incontrollati dai conti correnti bancari durante i periodi di forte crisi economica.",
+                    "Obbligare i cittadini a pagare le commissioni bancarie su tutte le transazioni di importo rilevante.",
+                    "Tutelare i commercianti dal rischio di subire rapine riducendo l'uso fisico delle banconote in cassa."
+                ],
+                correctIndex: 0,
+                explanation: "Le normative antiriciclaggio e antievasione si basano sulla tracciabilità dei flussi finanziari per impedire il riciclaggio di proventi illeciti e l'evasione fiscale."
+            },
+            {
+                id: 'q2', type: 'single', points: 1,
+                question: "Nel sistema bancario, a cosa servono le prime due lettere e i due numeri iniziali del codice IBAN (ad esempio 'IT 05')?",
+                options: [
+                    "Identificano la Nazione del conto e fungono da codici di controllo automatico per evitare errori di battitura.",
+                    "Indicano la filiale fisica territoriale in cui è stato materialmente aperto il rapporto bancario del cliente.",
+                    "Rappresentano il codice tributo per l'applicazione delle tasse annuali sui trasferimenti internazionali.",
+                    "Segnalano in modo inequivocabile che si tratta di un conto corrente dedicato esclusivamente ad uso aziendale."
+                ],
+                correctIndex: 0,
+                explanation: "Il prefisso nazionale identifica il Paese di appartenenza del conto, mentre i codici di controllo successivi servono a verificare la correttezza formale dell'IBAN."
+            },
+            {
+                id: 'q3', type: 'single', points: 1,
+                question: "Qual è una delle differenze tecniche fondamentali che distingue il Bonifico Istantaneo da quello Ordinario?",
+                options: [
+                    "L'operazione è definitiva e non può essere in alcun modo revocata una volta che è stato confermato l'invio.",
+                    "Permette di trasferire fondi esclusivamente tra conti correnti appartenenti alla medesima filiale bancaria.",
+                    "Comporta sempre l'applicazione di una commissione fissa pari al 5% dell'importo totale trasferito.",
+                    "Può essere eseguito solamente nei giorni lavorativi e durante i normali orari di apertura degli sportelli."
+                ],
+                correctIndex: 0,
+                explanation: "Il bonifico istantaneo è concepito per trasferire fondi in tempo reale e non prevede la possibilità di annullamento o revoca dopo la conferma."
+            },
+            {
+                id: 'q4', type: 'single', points: 1,
+                question: "Come viene gestito temporalmente l'addebito delle spese quando si utilizza una Carta di Debito per un acquisto tramite POS?",
+                options: [
+                    "La banca verifica la disponibilità sul conto e scala la cifra in modo istantaneo.",
+                    "Le spese vengono raggruppate e addebitate in un'unica soluzione a metà del mese successivo.",
+                    "L'importo viene bloccato, ma l'addebito reale avviene solo dopo 48 ore lavorative.",
+                    "I fondi vengono scalati solo al momento del rinnovo annuale del plafond fiduciario."
+                ],
+                correctIndex: 0,
+                explanation: "La carta di debito è collegata direttamente al conto corrente e l'addebito avviene in tempo reale, previa verifica della disponibilità dei fondi."
+            },
+            {
+                id: 'q5', type: 'single', points: 1,
+                question: "Cosa rappresenta realmente il 'Plafond' di una Carta di Credito?",
+                options: [
+                    "Il tetto massimo di spesa che la banca è disposta ad anticipare, non la reale disponibilità economica del cliente.",
+                    "Il costo annuale di gestione che l'istituto di credito addebita per il mantenimento dei servizi accessori della carta.",
+                    "Il limite minimo mensile che l'utente deve obbligatoriamente spendere per non incorrere nel blocco del contratto.",
+                    "L'esatto ammontare dei risparmi attualmente depositati sul conto corrente del titolare in quel dato momento."
+                ],
+                correctIndex: 0,
+                explanation: "Il plafond è il limite di credito concesso dalla banca, che può essere superiore o inferiore al saldo effettivo del conto corrente del cliente."
+            },
+            {
+                id: 'q6', type: 'single', points: 1,
+                question: "Per quale motivo pratico la Carta Prepagata è considerata lo strumento più sicuro per effettuare acquisti su siti web poco conosciuti?",
+                options: [
+                    "In caso di clonazione o furto dati, i truffatori hanno accesso solo all'importo pre-caricato sulla carta e non ai risparmi del conto.",
+                    "Le operazioni effettuate tramite prepagate non possono mai essere clonate grazie all'assenza del codice di sicurezza CVV.",
+                    "Tutte le transazioni online con prepagata sono automaticamente assicurate e rimborsate dallo Stato fino a un massimo di 10.000 euro.",
+                    "L'acquisto online con prepagata richiede sempre l'invio preventivo di una notifica firmata digitalmente alla propria filiale."
+                ],
+                correctIndex: 0,
+                explanation: "La separazione tra la carta prepagata e il conto principale limita l'esposizione finanziaria in caso di frode online."
+            },
+            {
+                id: 'q7', type: 'single', points: 1,
+                question: "Qual è la verità tecnica riguardo al termine 'Bancomat' nel linguaggio quotidiano?",
+                options: [
+                    "Non è una tipologia di carta a sé stante, ma rappresenta storicamente il nome del circuito di pagamento di rete nazionale.",
+                    "È l'unica tipologia di carta autorizzata in via esclusiva per effettuare e ricevere bonifici internazionali in valuta estera.",
+                    "Rappresenta una speciale carta di credito ricaricabile riservata in via prioritaria agli acquisti nei piccoli negozi fisici.",
+                    "È il terminale elettronico obbligatorio (comunemente detto POS) che ogni esercente commerciale deve possedere."
+                ],
+                correctIndex: 0,
+                explanation: "PagoBANCOMAT è il marchio del circuito di debito nazionale in Italia, utilizzato spesso come sinonimo della carta di debito stessa."
+            },
+            {
+                id: 'q8', type: 'single', points: 1,
+                question: "Utilizzare costantemente la Carta di Credito per le piccole spese quotidiane nasconde un pericoloso 'errore psicologico'. Quale?",
+                options: [
+                    "La mancanza di frizione: non percependo l'impatto immediato sul conto, la spesa sembra inesistente e si perde il controllo del budget.",
+                    "Il blocco del plafond: si esaurisce rapidamente il credito disponibile nei primi giorni, impedendo di pagare le utenze a fine mese.",
+                    "Le commissioni occulte: le banche applicano tasse nascoste del 2% su ogni singola transazione fisica effettuata nei supermercati.",
+                    "L'allarme anti-frode: il sistema bancario blocca la tessera se viene strisciata più di tre volte in un solo giorno per importi irrisori."
+                ],
+                correctIndex: 0,
+                explanation: "L'addebito differito tipico delle carte di credito può creare l'illusione di maggiore disponibilità, portando a spendere più di quanto si possa sostenere nel lungo periodo."
+            },
+            {
+                id: 'q9', type: 'single', points: 1,
+                question: "Perché è raccomandato l'uso della Carta di Credito per noleggiare autoveicoli o prenotare alberghi che richiedono una cauzione?",
+                options: [
+                    "Perché la pre-autorizzazione blocca la cifra in garanzia sul plafond della banca, senza sottrarre disponibilità liquide dai risparmi del cliente.",
+                    "Perché le carte di credito offrono automaticamente uno sconto fiscale garantito dalle normative europee sui servizi turistici transfrontalieri.",
+                    "Perché l'uso della carta di debito per scopi turistici all'estero è severamente vietato dalle recenti normative internazionali sull'antiriciclaggio.",
+                    "Perché le strutture ricettive applicano sovrattasse fisse obbligatorie a chi prenota i servizi alberghieri utilizzando strumenti di debito o prepagati."
+                ],
+                correctIndex: 0,
+                explanation: "La carta di credito permette di bloccare un importo a garanzia senza intaccare il saldo del conto corrente, lasciando la liquidità disponibile per altre spese."
+            },
+            {
+                id: 'q10', type: 'single', points: 1,
+                question: "Cosa comporta l'emissione di un Assegno Bancario in assenza dei fondi necessari sul proprio conto corrente (cosiddetto assegno 'a vuoto' o 'scoperto')?",
+                options: [
+                    "Costituisce un illecito amministrativo punibile con pesanti sanzioni economiche, che possono superare i seimila euro.",
+                    "Comporta la cancellazione automatica della transazione senza alcuna conseguenza legale o pecuniaria per l'emittente.",
+                    "Richiede l'intervento del garante statale che anticiperà temporaneamente l'importo al creditore tutelando il debito.",
+                    "Prevede il blocco del conto per 24 ore in attesa che il debitore versi il denaro mancante in contanti presso lo sportello."
+                ],
+                correctIndex: 0,
+                explanation: "Emettere un assegno senza la necessaria copertura finanziaria è una violazione delle norme bancarie e comporta sanzioni pecuniarie."
+            },
+            {
+                id: 'q11', type: 'single', points: 1,
+                question: "Rispetto a un normale assegno bancario, perché l'Assegno Circolare risulta essere la scelta perfetta per versare la caparra durante l'acquisto di un immobile?",
+                options: [
+                    "Perché viene emesso e garantito direttamente dall'istituto bancario, assicurando al venditore la copertura e la certezza assoluta dell'incasso.",
+                    "Perché non prevede alcun limite massimo di importo, a differenza del bonifico che subisce un blocco sistematico oltre i cinquemila euro.",
+                    "Perché è l'unico strumento finanziario che il notaio può incassare istantaneamente in sede tramite l'uso di un lettore POS dedicato.",
+                    "Perché le tasse di successione e le imposte di registro vengono automaticamente detratte dall'importo al momento della firma dell'atto."
+                ],
+                correctIndex: 0,
+                explanation: "La particolarità dell'assegno circolare è che i fondi vengono precostituiti al momento dell'emissione, offrendo una garanzia di pagamento che l'assegno bancario non possiede."
+            },
+            {
+                id: 'q12', type: 'single', points: 1,
+                question: "Quale strumento di pagamento risulta l'opzione più trasparente ed efficace per gestire e monitorare le micro-uscite quotidiane (es. pane, benzina, cene)?",
+                options: [
+                    "La Carta di Debito, poiché l'addebito istantaneo permette di avere sempre un riscontro reale e continuo sulla disponibilità finanziaria residua.",
+                    "Il Bonifico Bancario, perché obbliga il cittadino a giustificare puntualmente ogni singola spesa tramite l'inserimento di una causale esplicita.",
+                    "La Carta di Credito, grazie alla possibilità di accumulare punti fedeltà che riducono sensibilmente i costi fissi dei generi di prima necessità.",
+                    "L'Assegno Bancario, in quanto la lunga compilazione manuale aumenta la consapevolezza psicologica prima di cedere materialmente il denaro."
+                ],
+                correctIndex: 0,
+                explanation: "La carta di debito offre un controllo immediato delle spese in quanto ogni transazione si riflette in tempo reale sul saldo del conto corrente."
+            },
+            {
+                id: 'q13', type: 'single', points: 1,
+                question: "Qual è un errore sistematico estremamente frequente e dannoso che le persone commettono nella gestione quotidiana dei propri strumenti di pagamento?",
+                options: [
+                    "Possedere e usare decine di carte diverse in modo puramente casuale, perdendo completamente il tracciamento dei flussi di denaro in entrata e in uscita.",
+                    "Ritirare tutti i propri contanti ogni primo del mese per il timore irrazionale che i circuiti informatici bancari subiscano un blocco operativo globale.",
+                    "Rifiutarsi di attivare la comoda funzione contactless credendo erroneamente che questa tecnologia favorisca l'infezione dei terminali da parte dei virus informatici.",
+                    "Utilizzare esclusivamente le carte tramite il Wallet digitale dello smartphone, arrivando a dimenticare definitivamente i codici PIN delle tessere fisiche."
+                ],
+                correctIndex: 0,
+                explanation: "La frammentazione dei pagamenti su molteplici strumenti senza un sistema logico rende difficile monitorare e pianificare le proprie finanze."
+            },
+
+            // DOMANDE A SELEZIONE MULTIPLA DOPPIA (Max 1.3 pt)
+            {
+                id: 'q14', type: 'multi', points: 1.3,
+                question: "Sebbene il denaro contante sia immediato e non richieda tecnologia, presenta degli svantaggi significativi. Quali sono le sue principali criticità? (Seleziona 2 risposte)",
+                options: [
+                    "È costantemente ed esplicitamente esposto al rischio di furto o smarrimento accidentale.",
+                    "Non offre alcuna tutela legale o prova oggettiva in caso di eventuali contestazioni di natura commerciale.",
+                    "L'incasso richiede obbligatoriamente alle attività l'impiego di dispositivi hardware molto costosi.",
+                    "Le banche applicano commissioni percentuali altissime e fisse per ogni versamento e deposito di banconote.",
+                    "Viene rifiutato per legge in Italia per la stragrande maggioranza degli acquisti di importo inferiore ai 10 euro."
+                ],
+                correctIndices: [0, 1],
+                explanation: "Il denaro contante non è tracciabile e il suo possesso fisico lo rende vulnerabile a furti o smarrimenti."
+            },
+            {
+                id: 'q15', type: 'multi', points: 1.3,
+                question: "Durante la compilazione di un bonifico bancario ordinario, quali dati sono strettamente obbligatori per completare l'operazione in modo corretto? (Seleziona 2 risposte)",
+                options: [
+                    "Il codice IBAN completo a 27 caratteri corrispondente al conto del beneficiario.",
+                    "La Causale, ovvero una motivazione chiara ed esplicita che giustifichi il trasferimento.",
+                    "La Partita IVA o il numero di registro imprese nel caso in cui il destinatario sia un'azienda.",
+                    "Il codice fiscale anagrafico del soggetto che sta ordinando materialmente il pagamento.",
+                    "Il massimale di spesa residuo disponibile sulla propria carta di debito personale."
+                ],
+                correctIndices: [0, 1],
+                explanation: "L'IBAN identifica il conto destinatario, mentre la causale fornisce la motivazione del trasferimento, rendendola tracciabile."
+            },
+            {
+                id: 'q16', type: 'multi', points: 1.3,
+                question: "Quali sono le regole di sicurezza attualmente previste per la funzione Contactless delle carte di pagamento fisiche? (Seleziona 2 risposte)",
+                options: [
+                    "Le transazioni inferiori a 50 euro vengono generalmente autorizzate dal POS senza la digitazione del PIN.",
+                    "Raggiunti i 150 euro cumulativi di spesa senza aver inserito il codice, il sistema richiede obbligatoriamente il PIN per sbloccarsi.",
+                    "La modalità contactless si disattiva in via precauzionale e automatica se utilizzata in ore notturne o nei giorni festivi.",
+                    "Per ogni acquisto effettuato senza l'inserimento della carta nel POS è obbligatorio firmare fisicamente lo scontrino emesso.",
+                    "La funzionalità dell'antenna si blocca definitivamente se la tessera viene avvicinata due volte consecutive allo stesso lettore."
+                ],
+                correctIndices: [0, 1],
+                explanation: "Le transazioni contactless prevedono limiti di importo senza PIN per agevolare i piccoli pagamenti, con meccanismi di sicurezza che si attivano al raggiungimento di una soglia cumulativa."
+            },
+            {
+                id: 'q17', type: 'multi', points: 1.3,
+                question: "Assegni Bancari e Circolari presentano logiche e garanzie profondamente diverse. Quali di queste affermazioni sono corrette? (Seleziona 2 risposte)",
+                options: [
+                    "L'assegno bancario garantisce libertà di emissione in qualsiasi momento tramite il proprio libretto, ma non assicura in alcun modo la copertura dei fondi.",
+                    "Sotto una certa soglia di importo, è possibile richiedere l'emissione di assegni in forma 'libera', ovvero non muniti della clausola 'non trasferibile'.",
+                    "L'assegno bancario è emesso dalle poste e garantisce sempre l'incasso grazie a un fondo di tutela statale interbancario.",
+                    "L'assegno circolare richiede obbligatoriamente la presenza fisica di un garante terzo al momento della consegna del titolo di credito.",
+                    "Entrambi gli strumenti cartacei sono considerati ormai illegali per transazioni di importo superiore ai cinquecento euro."
+                ],
+                correctIndices: [0, 1],
+                explanation: "L'assegno bancario espone al rischio di insolvenza, mentre la clausola 'non trasferibile' è obbligatoria per legge sopra una determinata soglia (1000 euro)."
+            },
+
+            // DOMANDE AD ABBINAMENTO (Max 1.3 pt)
+            {
+                id: 'q18', type: 'matching', points: 1.3,
+                question: "Collega le definizioni normative e le porzioni del codice IBAN al termine corretto.",
+                pairs: [
+                    { item: "Evasione Fiscale", match: "Incassare pagamenti 'in nero' ed escludere i profitti dalla dichiarazione dei redditi." },
+                    { item: "Riciclaggio", match: "Immettere capitali di provenienza illecita o criminale all'interno dell'economia legale." },
+                    { item: "Codice ABI", match: "Sequenza di 5 cifre che identifica l'istituto bancario su scala nazionale (es. Unicredit)." },
+                    { item: "Codice CAB", match: "Sequenza di 5 cifre che identifica la singola filiale o agenzia territoriale." }
+                ],
+                explanation: "Questi termini sono fondamentali per comprendere le logiche di controllo fiscale e l'identificazione bancaria."
+            },
+            {
+                id: 'q19', type: 'matching', points: 1.3,
+                question: "Associa le diverse tipologie di carte al loro specifico principio tecnico di funzionamento e di addebito finanziario.",
+                pairs: [
+                    { item: "Carta di Debito", match: "Logica del 'Paga ora': la spesa viene decurtata in tempo reale dalle disponibilità del conto." },
+                    { item: "Carta di Credito", match: "Logica del 'Paga dopo': la banca anticipa i soldi dal plafond e provvede a un addebito cumulativo in differita." },
+                    { item: "Carta Prepagata", match: "Logica del 'Paga prima': necessita obbligatoriamente del versamento preventivo di fondi per poter operare." },
+                    { item: "Carta-conto (es. Revolut)", match: "Strumento ricaricabile dotato in modo anomalo di un IBAN personale per la ricezione autonoma di accrediti o stipendi." }
+                ],
+                explanation: "Comprendere le logiche di addebito è essenziale per scegliere lo strumento più adeguato alle proprie esigenze e capacità finanziarie."
+            },
+            {
+                id: 'q20', type: 'matching', points: 1.3,
+                question: "Collega il corretto scenario pratico allo strumento di spesa più intelligente, idoneo e sicuro da utilizzare.",
+                pairs: [
+                    { item: "Acquisti quotidiani ripetitivi (pane, carburante, piccole spese alimentari).", match: "Carta di Debito (garantisce assoluta trasparenza e costante controllo del budget)" },
+                    { item: "Noleggio di un'automobile con richiesta di pre-autorizzazione a titolo di cauzione.", match: "Carta di Credito (blocca i fondi sul plafond bancario mantenendo intatti i risparmi liquidi del cliente)" },
+                    { item: "Acquisto occasionale su un portale di abbigliamento online poco conosciuto o dubbio.", match: "Carta Prepagata (circoscrive i danni in caso di clonazione o furto dei dati ai soli fondi pre-caricati)" },
+                    { item: "Versamento della caparra confirmatoria per l'acquisto di un'abitazione presso uno studio notarile.", match: "Assegno Circolare (garantisce al venditore la contestualità materiale del pagamento e l'assoluta irreversibilità dei fondi)" }
+                ],
+                explanation: "L'uso appropriato di ogni strumento finanziario dipende dalla sua natura e dal grado di sicurezza richiesto dall'operazione."
+            }
+        ];
+
+        // --- UTILS ---
+        const shuffle = (array) => {
+            const newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        };
+
+        // --- COMPONENTS ---
+
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const icons = {
+                clock: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+                prev: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>,
+                next: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>,
+                check: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+                x: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+                alert: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
+                list: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
+                lock: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+                medal: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>,
+                arrowRight: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            };
+            return <span className={className}>{icons[name]}</span>;
+        };
+
+        const Signature = () => (
+            <div className="mt-8 mb-4 text-center opacity-80 select-none">
+                <div className="text-[#34495e] font-bold tracking-widest text-sm md:text-base">ARTE BIANCA DI NEIVE</div>
+                <div className="text-[#34495e] text-xs md:text-sm font-medium">materiale didattico · prof. Mauro Becattini</div>
+            </div>
+        );
+
+        // --- SUB-COMPONENTS LOGICA DOMANDE ---
+
+        const SingleChoice = ({ q, answer, onAnswer, isLocked, isReview }) => {
+            return (
+                <div className="space-y-3">
+                    {q.options.map((opt, idx) => {
+                        const isSelected = answer?.selection === idx;
+                        const isCorrect = idx === q.correctIndex;
+                        
+                        let style = "bg-white border border-gray-200 text-[#2e2e2e]";
+                        let icon = null;
+
+                        if (isLocked || isReview) {
+                            if (isCorrect) {
+                                style = "bg-[#7fb088] text-white border-[#7fb088]";
+                                icon = "check";
+                            } else if (isSelected) {
+                                style = "bg-[#c0392b] text-white border-[#c0392b]";
+                                icon = "x";
+                            } else {
+                                style = "bg-gray-50 text-gray-400 border-transparent opacity-60";
+                            }
+                        } else {
+                            if (isSelected) style = "bg-[#aed6f1] border-[#34495e] text-[#2e2e2e] shadow-md";
+                        }
+                        
+                        return (
+                            <div key={idx} onClick={() => !isLocked && !isReview && onAnswer(q.id, idx)}
+                                className={`p-4 rounded-xl cursor-pointer shadow-sm transition-all ${(isLocked || isReview) ? 'cursor-default' : 'hover:border-[#34495e] hover:shadow-md'} ${style} flex items-center justify-between`}>
+                                <div className="flex items-center w-full">
+                                    <div className={`w-5 h-5 rounded-full border-2 mr-4 flex items-center justify-center flex-shrink-0 ${isSelected || ((isLocked || isReview) && isCorrect) ? 'border-white/50' : 'border-gray-300'}`}>
+                                        {(isSelected || ((isLocked || isReview) && isCorrect)) && <div className={`w-2.5 h-2.5 rounded-full ${(isLocked || isReview) ? 'bg-white' : 'bg-[#34495e]'}`}></div>}
+                                    </div>
+                                    <span className="font-medium text-sm md:text-base leading-snug">{opt}</span>
+                                </div>
+                                {icon && <Icon name={icon} size={20} className="text-white ml-2 flex-shrink-0"/>}
+                            </div>
+                        );
+                    })}
+                </div>
+            );
+        };
+
+        const MultiChoice = ({ q, answer, onAnswer, isLocked, isReview }) => {
+            const currentSel = answer?.selection || [];
+            
+            const toggle = (idx) => {
+                if (isLocked || isReview) return;
+                const newSel = currentSel.includes(idx) ? currentSel.filter(i => i !== idx) : [...currentSel, idx];
+                if (newSel.length <= 2) onAnswer(q.id, newSel);
+            };
+
+            return (
+                <div className="space-y-3">
+                    <div className="text-xs text-[#756f63] font-bold uppercase tracking-wider mb-2">Seleziona esattamente 2 opzioni</div>
+                    {q.options.map((opt, idx) => {
+                        const isSelected = currentSel.includes(idx);
+                        const isCorrectOption = q.correctIndices.includes(idx);
+                        
+                        let style = "bg-white border-gray-200 text-[#2e2e2e]";
+                        let icon = null; 
+
+                        if (isLocked || isReview) {
+                             if (isCorrectOption) {
+                                style = "bg-[#7fb088] text-white border-[#7fb088]";
+                                icon = "check";
+                             }
+                             else if (isSelected) {
+                                style = "bg-[#c0392b] text-white border-[#c0392b]";
+                                icon = "x";
+                             }
+                             else style = "bg-gray-50 text-gray-400 opacity-60";
+                        } else {
+                            if (isSelected) style = "bg-[#aed6f1] border-[#34495e] text-[#2e2e2e] shadow-md";
+                        }
+                        
+                        return (
+                            <div key={idx} onClick={() => toggle(idx)} 
+                                className={`p-4 rounded-xl cursor-pointer shadow-sm transition-all flex justify-between items-center ${style} ${(isLocked || isReview) ? '' : 'hover:shadow-md'}`}>
+                                
+                                <div className="flex items-center w-full">
+                                    <div className={`w-5 h-5 rounded-full border-2 mr-4 flex items-center justify-center flex-shrink-0 ${isSelected || ((isLocked || isReview) && isCorrectOption) ? 'border-white/50' : 'border-gray-300'}`}>
+                                        {(isSelected || ((isLocked || isReview) && isCorrectOption)) && 
+                                            <div className={`w-2.5 h-2.5 rounded-full ${(isLocked || isReview) ? 'bg-white' : 'bg-[#34495e]'}`}></div>
+                                        }
+                                    </div>
+                                    <span className="font-medium text-sm md:text-base leading-snug">{opt}</span>
+                                </div>
+
+                                {icon && <div className="ml-2 p-1 rounded-full text-white"><Icon name={icon} size={20}/></div>}
+                            </div>
+                        );
+                    })}
+                </div>
+            );
+        };
+
+        const Matching = ({ q, answer, onAnswer, isLocked, isReview }) => {
+            const matches = answer?.selection || {}; 
+            const [selLeft, setSelLeft] = React.useState(null);
+
+            // COLORI SPECIFICI ARTE BIANCA STYLE PER GLI ABBINAMENTI
+            const pairColors = ['#7fb088', '#f7dd73', '#d2b4de', '#aed6f1']; 
+            const lightPairColors = ['#eaf5e9', '#fef9e3', '#f4ecf8', '#e8f4fc']; 
+
+            const handleLeftClick = (item) => {
+                if (isLocked || isReview) return;
+                if (matches[item]) {
+                    const newM = { ...matches };
+                    delete newM[item];
+                    onAnswer(q.id, newM);
+                } else {
+                    setSelLeft(item);
+                }
+            };
+
+            const handleRightClick = (item) => {
+                if (isLocked || isReview) return;
+                const existingLeft = Object.keys(matches).find(key => matches[key] === item);
+                if (existingLeft) {
+                    const newM = { ...matches };
+                    delete newM[existingLeft];
+                    onAnswer(q.id, newM);
+                } else if (selLeft) {
+                    const newM = { ...matches, [selLeft]: item };
+                    onAnswer(q.id, newM);
+                    setSelLeft(null);
+                }
+            };
+
+            const getPairIndex = (leftItem) => Object.keys(matches).indexOf(leftItem);
+            
+            const getStatusColor = (left, right) => {
+                if (!isLocked && !isReview) return null;
+                const isCorrect = q.solutionMap[left] === right;
+                return isCorrect 
+                    ? { border: '#7fb088', bg: '#eaf5e9', icon: 'check', text: '' } 
+                    : { border: '#c0392b', bg: '#fadbd8', icon: 'x', text: '' }; 
+            };
+
+            return (
+                <div className="space-y-6">
+                    {!isLocked && !isReview && (
+                        <div className="text-xs text-[#756f63] font-bold uppercase tracking-wider">
+                            Clicca un elemento a sinistra e poi la sua descrizione a destra
+                        </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2 md:gap-6">
+                        <div className="space-y-3">
+                            <h4 className="font-bold text-[#34495e] text-xs md:text-sm text-center">Voce</h4>
+                            {q.col1.map((item, idx) => {
+                                const rightMatch = matches[item];
+                                const isMatched = !!rightMatch;
+                                const isSelected = selLeft === item;
+                                const colorIdx = isMatched ? getPairIndex(item) : -1;
+                                
+                                let style = "bg-white border-gray-200 border-dashed text-gray-500";
+                                let statusStyles = null;
+
+                                if (isLocked || isReview) {
+                                    if (isMatched) {
+                                        const status = getStatusColor(item, rightMatch);
+                                        style = `border-2 border-solid font-bold text-[#2e2e2e]`;
+                                        statusStyles = { borderColor: status.border, backgroundColor: status.bg };
+                                    } else {
+                                        style = "opacity-50";
+                                    }
+                                } else {
+                                    if (isSelected) style = "bg-[#34495e] text-white border-[#34495e] shadow-lg scale-105 border-solid border-2";
+                                    else if (isMatched) style = "text-[#2e2e2e] shadow-sm font-bold border-solid border-2";
+                                }
+
+                                const dynamicStyle = (!(isLocked || isReview) && isMatched) 
+                                    ? { backgroundColor: lightPairColors[colorIdx % 4], borderColor: pairColors[colorIdx % 4] } 
+                                    : (statusStyles || {});
+
+                                return (
+                                    <div key={idx} onClick={() => handleLeftClick(item)}
+                                        style={dynamicStyle}
+                                        className={`p-2 md:p-4 rounded-xl transition-all ${style} flex justify-center items-center text-center min-h-[80px] ${(isLocked || isReview) ? 'cursor-default' : 'cursor-pointer'}`}>
+                                        <span className="text-xs md:text-sm leading-tight">{item}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <div className="space-y-3">
+                            <h4 className="font-bold text-[#34495e] text-xs md:text-sm text-center">Collocazione</h4>
+                            {q.col2.map((item, idx) => {
+                                const leftOwner = Object.keys(matches).find(k => matches[k] === item);
+                                const colorIdx = leftOwner ? getPairIndex(leftOwner) : -1;
+                                
+                                let style = "bg-white border-gray-200 border-dashed text-gray-500";
+                                let statusStyles = null;
+                                let statusIcon = null;
+
+                                if (isLocked || isReview) {
+                                    if (leftOwner) {
+                                        const status = getStatusColor(leftOwner, item);
+                                        style = `border-2 border-solid font-bold text-[#2e2e2e]`;
+                                        statusStyles = { borderColor: status.border, backgroundColor: status.bg };
+                                        statusIcon = status.icon;
+                                    } else {
+                                        style = "opacity-50";
+                                    }
+                                } else {
+                                    if (leftOwner) style = "text-[#2e2e2e] shadow-sm font-bold border-solid border-2";
+                                    else if (selLeft) style += " hover:bg-[#34495e]/10 hover:border-[#34495e]";
+                                }
+
+                                const dynamicStyle = (!(isLocked || isReview) && leftOwner) 
+                                    ? { backgroundColor: lightPairColors[colorIdx % 4], borderColor: pairColors[colorIdx % 4] } 
+                                    : (statusStyles || {});
+
+                                return (
+                                    <div key={idx} onClick={() => handleRightClick(item)}
+                                        style={dynamicStyle}
+                                        className={`p-2 md:p-4 rounded-xl transition-all ${style} flex flex-col justify-center items-center text-center min-h-[80px] relative ${(isLocked || isReview) ? 'cursor-default' : 'cursor-pointer'}`}>
+                                        <span className="text-xs md:text-sm leading-tight">{item}</span>
+                                        {(isLocked || isReview) && statusIcon && (
+                                            <div className={`absolute top-1 right-1 p-0.5 rounded-full text-white ${statusIcon === 'check' ? 'bg-[#7fb088]' : 'bg-[#c0392b]'}`}>
+                                                <Icon name={statusIcon} size={10}/>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                    {/* FEEDBACK EXPLICIT FOR MATCHING IN LOCKED/REVIEW */}
+                    {(isLocked || isReview) && (
+                        <div className="mt-4 p-4 bg-white border-l-4 border-[#34495e] rounded shadow-sm">
+                            <h5 className="font-bold text-sm text-[#34495e] mb-2 uppercase tracking-wide">Soluzione Corretta</h5>
+                            <div className="grid grid-cols-1 gap-2">
+                                {Object.entries(q.solutionMap).map(([k, v], i) => (
+                                    <div key={i} className="flex flex-col md:flex-row md:items-center text-sm border-b md:border-b-0 border-gray-100 pb-2 md:pb-0 last:border-0">
+                                        <span className="font-bold text-[#2e2e2e] mb-1 md:mb-0">{k}</span>
+                                        <Icon name="arrowRight" size={16} className="hidden md:block mx-2 text-[#aed6f1]"/>
+                                        <span className="md:hidden text-xs text-gray-400 mb-1">si abbina con:</span>
+                                        <span className="text-[#756f63]">{v}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- MAIN APP ---
+
+        function QuizApp() {
+            const [status, setStatus] = React.useState('menu'); 
+            const [questions, setQuestions] = React.useState([]);
+            const [currentIndex, setCurrentIndex] = React.useState(0);
+            const [answers, setAnswers] = React.useState({});
+            const [timerDuration, setTimerDuration] = React.useState(null);
+            const [timeLeft, setTimeLeft] = React.useState(0);
+            const [showWarning, setShowWarning] = React.useState(false);
+            const [missingNumbers, setMissingNumbers] = React.useState([]);
+
+            React.useEffect(() => {
+                if (status === 'playing' && timerDuration !== null && timeLeft > 0) {
+                    const timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
+                    return () => clearInterval(timer);
+                } else if (timeLeft === 0 && timerDuration !== null && status === 'playing') {
+                    finishQuiz();
+                }
+            }, [timeLeft, status, timerDuration]);
+
+            const startGame = (duration) => {
+                let qList = shuffle([...QUESTIONS_DB]);
+                // Mescola opzioni e gestisce i nuovi indici corretti
+                qList = qList.map(q => {
+                    if (q.type === 'single') {
+                        const optsWithIdx = q.options.map((txt, i) => ({ txt, originalIdx: i }));
+                        const shuffledOpts = shuffle(optsWithIdx);
+                        const newCorrectIndex = shuffledOpts.findIndex(o => o.originalIdx === q.correctIndex);
+                        return { ...q, options: shuffledOpts.map(o => o.txt), correctIndex: newCorrectIndex };
+                    }
+                    if (q.type === 'multi') {
+                        const optsWithIdx = q.options.map((txt, i) => ({ txt, isCorrect: q.correctIndices.includes(i) }));
+                        const shuffledOpts = shuffle(optsWithIdx);
+                        const newCorrectIndices = shuffledOpts.map((o, i) => o.isCorrect ? i : -1).filter(i => i !== -1);
+                        return { ...q, options: shuffledOpts.map(o => o.txt), correctIndices: newCorrectIndices };
+                    }
+                    if (q.type === 'matching') {
+                        const shuffledPairs = shuffle([...q.pairs]);
+                        const col1 = shuffledPairs.map(p => p.item);
+                        const col2 = shuffle(shuffledPairs.map(p => p.match));
+                        const solutionMap = {};
+                        q.pairs.forEach(p => solutionMap[p.item] = p.match);
+                        return { ...q, col1, col2, solutionMap };
+                    }
+                    return q; 
+                });
+
+                setQuestions(qList);
+                setAnswers({});
+                setCurrentIndex(0);
+                setTimerDuration(duration);
+                if (duration) setTimeLeft(duration);
+                setStatus('playing');
+                setShowWarning(false);
+                setMissingNumbers([]);
+                window.scrollTo(0, 0);
+            };
+
+            const handleAnswer = (qId, selection) => {
+                setAnswers(prev => ({ ...prev, [qId]: { ...prev[qId], selection } }));
+            };
+
+            const confirmAnswer = (qId) => {
+                setAnswers(prev => ({ ...prev, [qId]: { ...prev[qId], isLocked: true } }));
+            };
+
+            const nextQuestion = () => {
+                if (currentIndex < questions.length - 1) {
+                    setCurrentIndex(prev => prev + 1);
+                    window.scrollTo(0, 0);
+                }
+            };
+            const prevQuestion = () => {
+                if (currentIndex > 0) {
+                    setCurrentIndex(prev => prev - 1);
+                    window.scrollTo(0, 0);
+                }
+            };
+
+            const jumpToQuestion = (index) => {
+                setCurrentIndex(index);
+                window.scrollTo(0, 0);
+            }
+
+            const tryFinish = () => {
+                const missing = [];
+                questions.forEach((q, index) => {
+                    const ans = answers[q.id];
+                    if (!ans || !ans.isLocked) {
+                        missing.push(index + 1);
+                    }
+                });
+
+                if (missing.length > 0) {
+                    setMissingNumbers(missing);
+                    setShowWarning(true);
+                } else {
+                    finishQuiz();
+                }
+            };
+
+            const finishQuiz = () => {
+                setStatus('results');
+                window.scrollTo(0, 0);
+            };
+
+            const calculatePointsForQuestion = (q, ans) => {
+                 if (!ans || ans.selection === undefined) return 0;
+                 const sel = ans.selection;
+
+                 if (q.type === 'single') {
+                     if (sel === q.correctIndex) return q.points;
+                 } 
+                 else if (q.type === 'multi') {
+                     const correctCount = sel.filter(i => q.correctIndices.includes(i)).length;
+                     const wrongCount = sel.length - correctCount;
+                     if (wrongCount === 0 && correctCount === 2) return 1.3;
+                     else if (wrongCount === 0 && correctCount === 1) return 0.5;
+                 }
+                 else if (q.type === 'matching') {
+                     const matches = sel || {};
+                     let correctPairs = 0;
+                     Object.keys(matches).forEach(k => {
+                         if (matches[k] === q.solutionMap[k]) correctPairs++;
+                     });
+                     if (correctPairs === 4) return 1.3;
+                     else if (correctPairs >= 2) return 0.5;
+                 }
+                 return 0;
+            };
+
+            const calculateScore = () => {
+                let total = 0;
+                questions.forEach(q => {
+                    const ans = answers[q.id];
+                    total += calculatePointsForQuestion(q, ans);
+                });
+                return total;
+            };
+
+            const formatTime = (s) => {
+                const min = Math.floor(s / 60);
+                const sec = s % 60;
+                return `${min}:${sec.toString().padStart(2, '0')}`;
+            };
+
+            // --- RENDER UI ---
+
+            if (status === 'menu') {
+                return (
+                    <div className="flex-grow flex items-center justify-center p-6 fade-in">
+                        <div className="w-full max-w-lg bg-white border border-[#aed6f1]/30 rounded-3xl p-10 shadow-card text-center relative overflow-hidden">
+                            <div className="absolute top-0 left-0 w-full h-2 bg-[#34495e]"></div>
+                            <h1 className="text-3xl font-extrabold text-[#34495e] mb-4 mt-2 tracking-tight">I Sistemi di Pagamento</h1>
+                            <p className="text-[#756f63] font-medium mb-6">Quiz Formativo sulle Carte di Pagamento</p>
+                            <div className="h-1 w-20 bg-[#f7dd73] mx-auto rounded-full mb-8"></div>
+                            
+                            <div className="space-y-4">
+                                <button onClick={() => startGame(null)} 
+                                    className="w-full py-4 px-6 bg-white border-2 border-[#aed6f1] text-[#34495e] font-bold rounded-xl transition-all duration-300 hover:bg-[#aed6f1] hover:text-[#34495e] hover:shadow-lg">
+                                    Nessun Timer
+                                </button>
+                                <button onClick={() => startGame(420)} 
+                                    className="w-full py-4 px-6 bg-white border-2 border-[#f7dd73] text-[#756f63] font-bold rounded-xl transition-all duration-300 hover:bg-[#f7dd73] hover:text-[#756f63] hover:shadow-lg flex items-center justify-center gap-2">
+                                    <Icon name="clock" size={20}/> 7 Minuti
+                                </button>
+                                <button onClick={() => startGame(600)} 
+                                    className="w-full py-4 px-6 bg-white border-2 border-[#d2b4de] text-[#2e2e2e] font-bold rounded-xl transition-all duration-300 hover:bg-[#d2b4de] hover:text-[#2e2e2e] hover:shadow-lg flex items-center justify-center gap-2">
+                                    <Icon name="clock" size={20}/> 10 Minuti
+                                </button>
+                            </div>
+                            <Signature />
+                        </div>
+                    </div>
+                );
+            }
+
+            if (status === 'playing') {
+                const q = questions[currentIndex];
+                const currentAns = answers[q.id];
+                const isLocked = !!currentAns?.isLocked;
+                const hasSelection = currentAns?.selection !== undefined && 
+                    (Array.isArray(currentAns.selection) ? currentAns.selection.length > 0 : 
+                    (typeof currentAns.selection === 'object' ? Object.keys(currentAns.selection).length > 0 : true));
+
+                return (
+                    <div className="flex-grow flex flex-col items-center justify-center p-4 fade-in" key={q.id}>
+                        <div className="w-full max-w-4xl flex justify-between items-center mb-6">
+                            <div className="flex items-center gap-4">
+                                {timerDuration && (
+                                    <div className={`px-4 py-2 rounded-lg font-mono font-bold shadow-sm border ${timeLeft < 60 ? 'bg-[#c0392b] text-white border-[#c0392b]' : 'bg-white text-[#34495e] border-gray-200'}`}>
+                                        {formatTime(timeLeft)}
+                                    </div>
+                                )}
+                                <div className="text-[#34495e] font-bold text-lg">Domanda {currentIndex + 1} <span className="text-sm opacity-50 font-normal">/ {questions.length}</span></div>
+                            </div>
+                            
+                            <button onClick={tryFinish} className="bg-[#c0392b] text-white px-4 py-2 rounded-lg font-bold shadow-md hover:bg-[#a93226] transition-colors flex items-center gap-2">
+                                <Icon name="check" size={18}/> Consegna Test
+                            </button>
+                        </div>
+
+                        {/* NAVIGAZIONE PALLINI (BREADCRUMBS) */}
+                        <div className="w-full max-w-4xl mb-6 flex flex-wrap gap-2 justify-center">
+                            {questions.map((_q, idx) => {
+                                const ans = answers[_q.id];
+                                const isCurrent = idx === currentIndex;
+                                const isConfirmed = ans?.isLocked;
+                                
+                                let bgClass = "bg-gray-200 text-gray-500"; 
+                                
+                                if (isConfirmed) {
+                                    const points = calculatePointsForQuestion(_q, ans);
+                                    const maxPts = _q.points;
+
+                                    if (Math.abs(points - maxPts) < 0.01) bgClass = "bg-[#7fb088] text-white"; // Verde (Max)
+                                    else if (points > 0) bgClass = "bg-[#f7dd73] text-[#756f63]"; // Arancione (Parziale)
+                                    else bgClass = "bg-[#c0392b] text-white"; // Rosso (Zero)
+                                }
+                                
+                                let borderClass = isCurrent ? "ring-2 ring-offset-2 ring-[#34495e]" : "";
+
+                                return (
+                                    <button 
+                                        key={idx} 
+                                        onClick={() => jumpToQuestion(idx)}
+                                        className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center transition-all ${bgClass} ${borderClass}`}
+                                    >
+                                        {idx + 1}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="w-full max-w-3xl bg-white rounded-[2rem] shadow-card border border-gray-100 overflow-hidden flex flex-col relative">
+                            <div className="absolute top-0 left-0 w-full h-2 bg-[#34495e]"></div>
+                            <div className="p-8 md:p-10">
+                                <h2 className="text-xl md:text-2xl font-bold text-[#34495e] mb-2 leading-relaxed">{q.question}</h2>
+                                <div className="text-xs font-bold text-[#756f63] uppercase tracking-widest mb-8 flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-[#f7dd73]"></span> Valore: {q.points} pt
+                                </div>
+
+                                {q.type === 'single' && <SingleChoice q={q} answer={currentAns} onAnswer={handleAnswer} isLocked={isLocked}/>}
+                                {q.type === 'multi' && <MultiChoice q={q} answer={currentAns} onAnswer={handleAnswer} isLocked={isLocked}/>}
+                                {q.type === 'matching' && <Matching q={q} answer={currentAns} onAnswer={handleAnswer} isLocked={isLocked}/>}
+
+                                {!isLocked && (
+                                    <div className="mt-8 flex justify-center">
+                                        <button onClick={() => confirmAnswer(q.id)} disabled={!hasSelection}
+                                            className="px-6 py-3 bg-[#aed6f1] text-[#34495e] font-bold rounded-xl shadow-md hover:bg-[#34495e] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                                            <Icon name="lock" size={18}/> Conferma Risposta
+                                        </button>
+                                    </div>
+                                )}
+                                
+                                {isLocked && (
+                                    <div className="mt-8 p-6 bg-gray-50 rounded-2xl border-l-4 border-[#34495e] animate-fade-in">
+                                        <h4 className="text-[#34495e] font-bold uppercase text-xs tracking-widest mb-2">Spiegazione</h4>
+                                        <p className="text-[#2e2e2e] leading-relaxed">{q.explanation}</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="bg-[#fcfcfc] p-6 border-t border-gray-100 flex justify-between items-center">
+                                <button onClick={prevQuestion} disabled={currentIndex === 0} className={`flex items-center gap-2 px-5 py-3 rounded-xl font-bold transition-colors ${currentIndex === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-[#34495e] hover:bg-gray-200'}`}>
+                                    <Icon name="prev" size={18}/> Precedente
+                                </button>
+                                {currentIndex === questions.length - 1 ? (
+                                    <button onClick={tryFinish} className="flex items-center gap-2 px-8 py-3 bg-[#c0392b] text-white rounded-xl font-bold hover:bg-[#a93226] shadow-lg transition-transform hover:scale-105">
+                                        Consegna <Icon name="check" size={18}/>
+                                    </button>
+                                ) : (
+                                    <button onClick={nextQuestion} className="flex items-center gap-2 px-8 py-3 bg-[#34495e] text-white rounded-xl font-bold hover:bg-[#2c3e50] shadow-lg transition-transform hover:scale-105">
+                                        Successiva <Icon name="next" size={18}/>
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                        <Signature />
+
+                        {showWarning && (
+                            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                                <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border-t-4 border-[#f7dd73] animate-[bounce_0.3s_ease-out]">
+                                    <div className="flex justify-center text-[#f7dd73] mb-4"><Icon name="alert" size={48} /></div>
+                                    <h3 className="text-xl font-bold text-[#34495e] text-center mb-2">Attenzione</h3>
+                                    <p className="text-[#756f63] text-center mb-4">Non hai completato tutte le domande.</p>
+                                    {missingNumbers.length > 0 && (
+                                        <div className="bg-[#fcfcfc] p-4 rounded-xl border border-gray-100 mb-6 text-center">
+                                            <p className="text-xs font-bold text-[#34495e] uppercase tracking-wide mb-2">Domande mancanti:</p>
+                                            <div className="flex flex-wrap justify-center gap-2">
+                                                {missingNumbers.map(n => (
+                                                    <span key={n} className="inline-block w-8 h-8 leading-8 text-center rounded-full bg-[#c0392b] text-white font-bold text-sm shadow-sm cursor-pointer hover:scale-110 transition-transform" 
+                                                          onClick={() => {jumpToQuestion(n-1); setShowWarning(false);}}>
+                                                        {n}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <button onClick={() => setShowWarning(false)} className="py-3 rounded-xl font-bold border-2 border-[#34495e] text-[#34495e] hover:bg-gray-50">Torna al Test</button>
+                                        <button onClick={finishQuiz} className="py-3 rounded-xl font-bold bg-[#34495e] text-white hover:bg-[#2c3e50]">Consegna</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            }
+
+            if (status === 'results' || status === 'review') {
+                const finalScore = calculateScore();
+                const maxScore = questions.reduce((acc, q) => acc + q.points, 0);
+                const percent = (finalScore / maxScore) * 100;
+                const passed = percent >= 60;
+
+                return (
+                    <div className="flex-grow flex flex-col items-center justify-start p-4 pt-8 fade-in">
+                        {status === 'results' && (
+                            <div className="w-full max-w-xl bg-white rounded-[2rem] shadow-card border border-gray-100 p-10 text-center mb-8 relative overflow-hidden">
+                                <h2 className="text-3xl font-bold text-[#34495e] mb-2">Risultato Finale</h2>
+                                
+                                {passed && (
+                                    <div className="flex justify-center my-4 bounce-in">
+                                        <div className="w-20 h-20 bg-[#f7dd73]/20 rounded-full flex items-center justify-center text-[#f7dd73] border-4 border-[#f7dd73]">
+                                            <Icon name="medal" size={48} />
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className={`text-8xl font-extrabold my-4 ${passed ? 'text-[#7fb088]' : 'text-[#c0392b]'} tracking-tighter`}>
+                                    {percent.toFixed(0)}%
+                                </div>
+                                <div className="text-lg font-medium text-[#756f63] mb-8 bg-gray-50 inline-block px-4 py-2 rounded-lg">
+                                    Punteggio: <span className="font-bold">{finalScore.toFixed(1)}</span> su {maxScore.toFixed(1)}
+                                </div>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <button onClick={() => setStatus('review')} className="px-6 py-4 bg-[#aed6f1]/20 text-[#34495e] rounded-xl font-bold hover:bg-[#aed6f1] transition-colors flex items-center justify-center gap-2 scale-hover">
+                                        <Icon name="list" size={20}/> Rivedi il Test
+                                    </button>
+                                    <button onClick={() => setStatus('menu')} className="px-6 py-4 bg-[#34495e] text-white rounded-xl font-bold hover:bg-[#2c3e50] shadow-lg transition-colors scale-hover">
+                                        Torna al Menu
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {status === 'review' && (
+                            <div className="w-full max-w-3xl space-y-6 pb-10">
+                                <div className="flex justify-between items-center mb-4 px-2">
+                                    <h2 className="text-2xl font-bold text-[#34495e]">Revisione Risposte</h2>
+                                    <button onClick={() => setStatus('results')} className="text-sm font-bold text-[#34495e] underline">Torna al Punteggio</button>
+                                </div>
+                                {questions.map((q, i) => {
+                                    const ans = answers[q.id];
+                                    const isAnswered = !!ans && !!ans.isLocked;
+                                    
+                                    const points = calculatePointsForQuestion(q, ans);
+                                    const maxPts = q.points;
+
+                                    let badgeClass = "bg-[#c0392b]/10 text-[#c0392b]";
+                                    let badgeText = "ERRATA";
+                                    let borderClass = "border-[#c0392b]";
+
+                                    if (!isAnswered) {
+                                        badgeClass = "bg-gray-200 text-gray-600";
+                                        badgeText = "NON RISPOSTO";
+                                        borderClass = "border-[#c0392b]"; 
+                                    } else if (Math.abs(points - maxPts) < 0.01) {
+                                        // Corretta al 100%
+                                        badgeClass = "bg-[#7fb088]/10 text-[#7fb088]";
+                                        badgeText = "CORRETTA";
+                                        borderClass = "border-[#7fb088]";
+                                    } else if (points > 0) {
+                                        // Parzialmente Corretta
+                                        badgeClass = "bg-[#f7dd73]/20 text-[#756f63]"; 
+                                        badgeText = "PARZIALMENTE CORRETTA";
+                                        borderClass = "border-[#f7dd73]";
+                                    }
+
+                                    return (
+                                        <div key={i} className={`bg-white p-6 rounded-2xl shadow-sm border-l-8 ${borderClass}`}>
+                                            <div className="flex justify-between items-center mb-4">
+                                                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">Domanda {i+1}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <div className="text-sm font-bold text-[#34495e] bg-gray-100 px-2 py-1 rounded">
+                                                        {parseFloat(points.toFixed(2))} / {maxPts} pt
+                                                    </div>
+                                                    <span className={`text-xs font-bold px-2 py-1 rounded ${badgeClass}`}>
+                                                        {badgeText}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <p className="font-bold text-[#2e2e2e] text-lg mb-6 leading-relaxed">{q.question}</p>
+                                            
+                                            <div className="pointer-events-none opacity-100">
+                                                {q.type === 'single' && <SingleChoice q={q} answer={ans} onAnswer={()=>{}} isLocked={true} isReview={true} />}
+                                                {q.type === 'multi' && <MultiChoice q={q} answer={ans} onAnswer={()=>{}} isLocked={true} isReview={true} />}
+                                                {q.type === 'matching' && <Matching q={q} answer={ans} onAnswer={()=>{}} isLocked={true} isReview={true} />}
+                                            </div>
+
+                                            <div className="mt-6 pt-4 border-t border-gray-100">
+                                                <div className="text-xs font-bold text-[#34495e] uppercase mb-1">Spiegazione</div>
+                                                <p className="text-sm text-[#756f63] leading-relaxed">{q.explanation}</p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                                <div className="text-center pt-8">
+                                    <button onClick={() => setStatus('menu')} className="px-8 py-3 bg-[#34495e] text-white rounded-xl font-bold shadow-lg hover:bg-[#2c3e50] transition-transform scale-hover">Nuovo Test</button>
+                                </div>
+                            </div>
+                        )}
+                        <Signature />
+                    </div>
+                );
+            }
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<QuizApp />);
+    </script>
+</body>
+</html>
